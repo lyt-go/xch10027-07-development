@@ -15,6 +15,12 @@ class BaseModuleService:
     ACTION_RULES: dict[str, str] = {}
     NEGATIVE_ACTIONS: list[str] = []
     ACTION_HOLD = None
+    # 写事务覆盖的模块：跨模块联动的服务把关联模块一并列入，
+    # 保证一次动作里对多个模块的修改在同一事务提交。
+    WRITE_MODULES: tuple[str, ...] = ()
+
+    def write_modules(self) -> tuple[str, ...]:
+        return self.WRITE_MODULES or (self.MODULE,)
 
     def list_entries(
         self,
@@ -45,7 +51,7 @@ class BaseModuleService:
         return store.find(self.MODULE, entry_id)
 
     def create_entry(self, values: dict[str, Any]) -> tuple[dict[str, Any] | None, list[str]]:
-        with store.edit(self.MODULE):
+        with store.edit(*self.write_modules()):
             return self._create_entry(values)
 
     def _create_entry(self, values: dict[str, Any]) -> tuple[dict[str, Any] | None, list[str]]:
@@ -54,7 +60,7 @@ class BaseModuleService:
             if not str(values.get(field) or "").strip()
         ]
         if missing:
-            return None, missing
+            return None, [f"缺少必填字段：{'、'.join(missing)}"]
         rows = store.rows(self.MODULE)
         entry = {"id": max((int(row.get("id", 0)) for row in rows), default=0) + 1}
         entry.update({field: values.get(field) for field in self.LIST_FIELDS})
@@ -65,7 +71,7 @@ class BaseModuleService:
         return entry, []
 
     def run_action(self, entry_id: int, action: str) -> tuple[dict[str, Any] | None, str]:
-        with store.edit(self.MODULE):
+        with store.edit(*self.write_modules()):
             return self._run_action(entry_id, action)
 
     def _run_action(self, entry_id: int, action: str) -> tuple[dict[str, Any] | None, str]:

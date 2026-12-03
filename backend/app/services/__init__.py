@@ -20,6 +20,8 @@ from app.services.research_voyage import ResearchVoyageService
 from app.services.model_simulation import ModelSimulationService
 from app.services.assessment_report import AssessmentReportService
 from app.services.cooperation_unit import CooperationUnitService
+from app.services.sample_use_slip import SampleUseSlipService
+from app.services.identification_material import IdentificationMaterialService
 
 SERVICES: dict[str, BaseModuleService] = {
     "station_register": StationRegisterService(),
@@ -40,6 +42,8 @@ SERVICES: dict[str, BaseModuleService] = {
     "model_simulation": ModelSimulationService(),
     "assessment_report": AssessmentReportService(),
     "cooperation_unit": CooperationUnitService(),
+    "sample_use_slip": SampleUseSlipService(),
+    "identification_material": IdentificationMaterialService(),
 }
 
 
